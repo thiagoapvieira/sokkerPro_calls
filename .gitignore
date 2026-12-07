@@ -1,0 +1,43 @@
+# Segredos e chaves
+.env
+.env.*
+*.pem
+*.key
+livekit/
+
+# Dependências
+node_modules/
+.venv/
+__pycache__/
+*.pyc
+
+# Modelos e binários grandes (4 GB)
+llm/models/
+llm/llama.cpp/
+*.gguf
+*.onnx
+*.safetensors
+*.bin
+
+# Builds
+web/dist/
+dist/
+build/
+
+# Áudio e capturas de teste
+*.wav
+test/shots/
+shots/
+
+# Dados de execução e conversas
+data/chat/
+data/transcripts/
+data/context-cache.json
+data/context-ai-usage.json
+data/context-ai-cards.json
+*.log
+
+# Backups e ferramentas locais
+*.bak*
+brand-old-*/
+.impeccable/

@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>RealizeGreen — Inovação, Tecnologia e Inteligência Artificial</title>
+<meta name="description" content="RealizeGreen — desenvolvemos produtos digitais inteligentes que transformam dados em resultados." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#0a0c10;
+    --bg-2:#0e1117;
+    --surface:#12161f;
+    --surface-2:#161b26;
+    --border:rgba(255,255,255,.08);
+    --text:#e8edf2;
+    --muted:#9aa6b2;
+    --green:#34d399;
+    --green-2:#10b981;
+    --green-deep:#059669;
+    --glow:rgba(52,211,153,.35);
+    --radius:18px;
+    --max:1180px;
+  }
+
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Inter',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  h1,h2,h3{font-family:'Poppins','Inter',sans-serif;line-height:1.15;letter-spacing:-.02em}
+  a{color:inherit;text-decoration:none}
+  .container{width:100%;max-width:var(--max);margin:0 auto;padding:0 24px}
+
+  /* ---------- backdrop glow ---------- */
+  .bg-orbs{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+  .orb{position:absolute;border-radius:50%;filter:blur(90px);opacity:.5}
+  .orb.a{width:520px;height:520px;background:radial-gradient(circle,var(--green),transparent 70%);top:-160px;left:-120px}
+  .orb.b{width:460px;height:460px;background:radial-gradient(circle,#0ea5e9,transparent 70%);bottom:-180px;right:-120px;opacity:.28}
+
+  /* ---------- header ---------- */
+  header{
+    position:sticky;top:0;z-index:50;
+    backdrop-filter:blur(14px);
+    background:rgba(10,12,16,.6);
+    border-bottom:1px solid var(--border);
+  }
+  .nav{display:flex;align-items:center;justify-content:space-between;height:68px}
+  .brand{display:inline-flex;align-items:center}
+  .brand img{height:26px;width:auto;display:block}
+  .foot-brand img{height:62px}
+  .nav-links{display:flex;gap:30px;font-size:15px;color:var(--muted)}
+  .nav-links a{transition:color .2s}
+  .nav-links a:hover{color:var(--text)}
+  .menu-btn{display:none;background:none;border:0;color:var(--text);font-size:24px;cursor:pointer}
+
+  /* ---------- hero ---------- */
+  .hero{position:relative;z-index:1;text-align:center;padding:90px 0 30px}
+  .hero .logo-wrap{position:relative;display:inline-block;margin-bottom:26px}
+  .hero .logo-wrap::after{
+    content:"";position:absolute;inset:-12% -6%;z-index:-1;
+    background:radial-gradient(ellipse at center,var(--glow),transparent 65%);
+    filter:blur(30px);opacity:.9;
+  }
+  .hero img.logo{width:min(420px,72vw);height:auto;display:block;filter:drop-shadow(0 8px 40px rgba(0,0,0,.5))}
+  .eyebrow{
+    display:inline-block;font-size:13px;letter-spacing:.22em;text-transform:uppercase;
+    color:var(--green);border:1px solid rgba(52,211,153,.3);
+    padding:7px 16px;border-radius:999px;background:rgba(52,211,153,.06);margin-bottom:22px
+  }
+  .hero h1{font-size:clamp(30px,5vw,52px);font-weight:800;max-width:18ch;margin:0 auto 18px}
+  .hero h1 .grad{background:linear-gradient(120deg,var(--green),#7dd3fc);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .hero p.sub{font-size:clamp(16px,2.2vw,19px);color:var(--muted);max-width:60ch;margin:0 auto 34px}
+  .btn{
+    display:inline-flex;align-items:center;gap:9px;cursor:pointer;
+    font-weight:600;font-size:15px;padding:14px 26px;border-radius:12px;border:0;
+    background:linear-gradient(120deg,var(--green-2),var(--green-deep));color:#04130d;
+    box-shadow:0 10px 30px -8px var(--glow);transition:transform .2s,box-shadow .2s
+  }
+  .btn:hover{transform:translateY(-2px);box-shadow:0 16px 40px -8px var(--glow)}
+  .btn.ghost{background:transparent;color:var(--text);border:1px solid var(--border);box-shadow:none}
+  .btn.ghost:hover{border-color:var(--green);color:var(--green)}
+  .hero-cta{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+
+  /* ---------- section shell ---------- */
+  section{position:relative;z-index:1;padding:70px 0}
+  #produtos{padding-top:20px}
+  .sec-head{text-align:center;max-width:46ch;margin:0 auto 50px}
+  .sec-head .kicker{color:var(--green);font-weight:600;letter-spacing:.18em;text-transform:uppercase;font-size:13px}
+  .sec-head h2{font-size:clamp(26px,4vw,40px);margin:12px 0 14px}
+  .sec-head p{color:var(--muted);font-size:17px}
+
+  /* ---------- products ---------- */
+  .products{display:grid;grid-template-columns:repeat(2,1fr);gap:24px}
+  .card{
+    position:relative;overflow:hidden;
+    background:linear-gradient(180deg,var(--surface-2),#0d1117);
+    border:1px solid var(--border);border-radius:var(--radius);
+    transition:transform .28s,border-color .28s,box-shadow .28s
+  }
+  .card::before{
+    content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;
+    background:linear-gradient(120deg,transparent,rgba(52,211,153,.0));opacity:0;transition:opacity .3s;
+    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;
+  }
+  .card:hover{transform:translateY(-6px);border-color:rgba(52,211,153,.4);box-shadow:0 24px 50px -20px rgba(0,0,0,.8)}
+  .card .thumb{
+    height:180px;display:flex;align-items:center;justify-content:center;padding:24px;overflow:hidden;
+    background:radial-gradient(ellipse at 50% 0%,rgba(52,211,153,.07),transparent 70%),#0b0e14;
+    border-bottom:1px solid var(--border)
+  }
+  .card .thumb img{max-width:90%;max-height:110px;width:auto;height:auto;object-fit:contain;display:block}
+  /* per-logo target height so different aspect ratios read at balanced size */
+  .thumb img.lg-mc{height:80px}   /* multCombo — bloco empilhado (baixa-res, leve upscale) */
+  .thumb img.lg-sk{height:62px}   /* SokkerPRO — wordmark largo */
+  .thumb img.lg-bf{height:96px}   /* Betfair Auto Bot — bloco 2 linhas */
+  .thumb img.lg-pf{height:98px}   /* Palpites — bloco encorpado */
+  .card .body{padding:22px 24px 26px}
+  .card .tag{display:inline-block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--green);background:rgba(52,211,153,.08);border:1px solid rgba(52,211,153,.2);padding:4px 11px;border-radius:999px;margin-bottom:12px}
+  .card h3{font-size:21px;margin-bottom:7px}
+  .card p{color:var(--muted);font-size:15px}
+
+  /* ---------- contact ---------- */
+  #contacto{padding-top:12px}
+  .contact-box{
+    text-align:center;max-width:100%;
+    background:linear-gradient(140deg,rgba(52,211,153,.08),rgba(14,165,233,.05));
+    border:1px solid var(--border);border-radius:24px;padding:52px 32px
+  }
+  .contact-box h2{font-size:clamp(24px,3.5vw,34px);margin-bottom:12px}
+  .contact-box p{color:var(--muted);margin-bottom:26px}
+  .email-link{
+    display:inline-flex;align-items:center;gap:10px;font-family:'Poppins';font-weight:600;
+    font-size:clamp(18px,3vw,24px);color:var(--green);
+    padding:14px 28px;border:1px solid rgba(52,211,153,.35);border-radius:14px;
+    background:rgba(52,211,153,.06);transition:background .2s,transform .2s;word-break:break-all
+  }
+  .email-link:hover{background:rgba(52,211,153,.14);transform:translateY(-2px)}
+
+  /* ---------- footer ---------- */
+  footer .foot-top{
+    border-top:1px solid var(--border);padding:46px 0 40px;text-align:center
+  }
+  footer .foot-top .brand{justify-content:center;margin-bottom:14px}
+  footer .foot-top p{color:var(--muted);font-size:14px;max-width:50ch;margin:0 auto}
+  .copyright{color:#5b6675;font-size:13px;margin-top:22px}
+
+  /* white band for institutional logo bar (logos are dark) */
+  .logos-band{background:#ffffff;padding:34px 0}
+  .logos-band .container{display:flex;flex-direction:column;align-items:center;gap:14px}
+  .logos-band .label{color:#5b6675;font-size:12px;letter-spacing:.12em;text-transform:uppercase;text-align:center}
+  .logos-band img{width:min(880px,92vw);height:auto;display:block}
+  /* clickable trigger opening the funding-details modal */
+  .logos-band .logos-trigger{background:none;border:0;cursor:pointer;padding:0;display:flex;flex-direction:column;align-items:center;gap:14px;transition:opacity .2s}
+  .logos-band .logos-trigger:hover{opacity:.82}
+  .logos-band .logos-trigger:focus-visible{outline:2px solid var(--green-2);outline-offset:6px;border-radius:6px}
+  .logos-band .more{color:#5b6675;font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+
+  /* ---------- reveal anim ---------- */
+  .reveal{opacity:0;transform:translateY(24px);transition:opacity .6s ease,transform .6s ease}
+  .reveal.in{opacity:1;transform:none}
+
+  /* ---------- responsive ---------- */
+  @media(max-width:860px){
+    .products{grid-template-columns:1fr}
+    header .brand{display:none}
+    .nav-links{
+      position:absolute;top:68px;left:0;right:0;flex-direction:column;gap:0;
+      background:rgba(10,12,16,.97);border-bottom:1px solid var(--border);
+      max-height:0;overflow:hidden;transition:max-height .3s
+    }
+    .nav-links.open{max-height:280px}
+    .nav-links a{padding:15px 24px;border-top:1px solid var(--border)}
+    .menu-btn{display:block}
+  }
+</style>
+</head>
+<body>
+
+<div class="bg-orbs"><span class="orb a"></span><span class="orb b"></span></div>
+
+<header>
+  <div class="container nav">
+    <a class="brand" href="#top"><img src="realizegreen_extenso.png" alt="RealizeGreen" /></a>
+    <nav class="nav-links" id="navlinks">
+      <a href="#produtos">Produtos</a>
+      <a href="#contacto">Contacto</a>
+    </nav>
+    <button class="menu-btn" id="menuBtn" aria-label="Menu">☰</button>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="container">
+      <div class="logo-wrap">
+        <img class="logo" src="realizegreen_logo.png" alt="RealizeGreen" />
+      </div>
+      <div><span class="eyebrow">Inovação · Tecnologia · IA</span></div>
+      <h1>Transformamos dados em <span class="grad">resultados reais</span>.</h1>
+      <p class="sub">A RealizeGreen desenvolve produtos digitais inteligentes — automação, análise de dados e inteligência artificial ao serviço do desporto e das apostas online.</p>
+      <div class="hero-cta">
+        <a class="btn" href="#produtos">Ver produtos →</a>
+        <a class="btn ghost" href="#contacto">Falar connosco</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- PRODUTOS -->
+  <section id="produtos">
+    <div class="container">
+      <div class="sec-head reveal">
+        <span class="kicker">Portfólio</span>
+        <h2>Os nossos produtos</h2>
+        <p>Soluções desenvolvidas pela RealizeGreen para apostas desportivas e análise de futebol.</p>
+      </div>
+      <div class="products">
+
+        <article class="card reveal">
+          <div class="thumb"><img class="lg-mc" src="produto-1.png" alt="multCombo.com" /></div>
+          <div class="body">
+            <span class="tag">Apostas combinadas</span>
+            <h3>multCombo.com</h3>
+            <p>Usamos inteligência artificial para selecionar as melhores combinadas, com as seleções de maior valor.</p>
+          </div>
+        </article>
+
+        <article class="card reveal">
+          <div class="thumb"><img class="lg-sk" src="produto-2.png" alt="SokkerPRO" /></div>
+          <div class="body">
+            <span class="tag">Live Score · IA</span>
+            <h3>SokkerPRO</h3>
+            <p>App de resultados ao vivo (live score) com recursos de inteligência artificial: estatísticas em tempo real, alertas e análises preditivas dos jogos.</p>
+          </div>
+        </article>
+
+        <article class="card reveal">
+          <div class="thumb"><img class="lg-bf" src="produto-3.png" alt="Betfair Auto Bot" /></div>
+          <div class="body">
+            <span class="tag">Automação</span>
+            <h3>Betfair Auto Bot</h3>
+            <p>Automação de apostas na Betfair Exchange, integrada com o motor SokkerPRO.</p>
+          </div>
+        </article>
+
+        <article class="card reveal">
+          <div class="thumb"><img class="lg-pf" src="produto-4.png" alt="Palpites de Futebol.AI" /></div>
+          <div class="body">
+            <span class="tag">Inteligência artificial</span>
+            <h3>Palpites de Futebol.AI</h3>
+            <p>Palpites de futebol gerados por inteligência artificial a partir de dados em tempo real.</p>
+          </div>
+        </article>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- CONTACTO -->
+  <section id="contacto">
+    <div class="container">
+      <div class="contact-box reveal">
+        <h2>Vamos falar</h2>
+        <p>Tem um projeto ou quer saber mais sobre as nossas soluções? Escreva-nos.</p>
+        <!-- email assembled at runtime — not present as plain text in the HTML -->
+        <a class="email-link" id="rg-email" data-u="info" data-d="realizegreen" data-t="net" rel="nofollow noopener">
+          <span aria-hidden="true">✉</span><span class="addr">ativar e-mail</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <!-- institutional logo bar: white background because the logos are dark -->
+  <div class="logos-band">
+    <div class="container">
+      <a class="logos-trigger" href="financiamento.html" aria-label="Ver detalhes do financiamento">
+        <span class="label">Projeto cofinanciado por</span>
+        <img src="BARRA_LOGOS-03.png" alt="PRR · República Portuguesa · Financiado pela União Europeia — NextGenerationEU" />
+        <span class="more">Saber mais sobre o financiamento ↗</span>
+      </a>
+    </div>
+  </div>
+
+  <div class="foot-top">
+    <div class="container">
+      <a class="brand foot-brand" href="#top"><img src="realizegreen_logo.png" alt="RealizeGreen" /></a>
+      <p>Inovação, tecnologia e inteligência artificial ao serviço dos resultados.</p>
+      <div class="copyright">© <span id="yr"></span> RealizeGreen. Todos os direitos reservados.</div>
+    </div>
+  </div>
+</footer>
+
+<script>
+  // current year
+  document.getElementById('yr').textContent = new Date().getFullYear();
+
+  // mobile menu
+  var mb = document.getElementById('menuBtn'), nl = document.getElementById('navlinks');
+  mb.addEventListener('click', function(){ nl.classList.toggle('open'); });
+  nl.addEventListener('click', function(e){ if(e.target.tagName==='A') nl.classList.remove('open'); });
+
+  // anti-spam email: assembled from data parts at runtime (no scrapable string in markup)
+  (function(){
+    var a = document.getElementById('rg-email');
+    var addr = a.dataset.u + String.fromCharCode(64) + a.dataset.d + '.' + a.dataset.t;
+    a.setAttribute('href', 'mailto:' + addr);
+    a.querySelector('.addr').textContent = addr;
+  })();
+
+  // scroll reveal
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(en){ if(en.isIntersecting){ en.target.classList.add('in'); io.unobserve(en.target);} });
+  }, {threshold:.14});
+  document.querySelectorAll('.reveal').forEach(function(el){ io.observe(el); });
+</script>
+
+</body>
+</html>
