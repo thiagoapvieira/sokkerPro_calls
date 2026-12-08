@@ -30,6 +30,11 @@ const DATA = path.join(ROOT, 'data');
 const TRANSCRIPTS = path.join(DATA, 'transcripts');
 const CHATS = path.join(DATA, 'chat');
 const SPACES_FILE = path.join(DATA, 'spaces.json');
+const MEETINGS_FILE = path.join(DATA, 'meetings.json');
+// The SokkerPRO admin (bot1 on the other server, page Realize) makes meeting codes through /api/admin/.
+// Only the SHA-256 of its key lives here; the key itself is in bot1's .env.
+const ADMIN_KEY_SHA256 = String(process.env.REALIZE_ADMIN_KEY_SHA256 || '').toLowerCase();
+const PUBLIC_ORIGIN = 'https://sokkerpro.com';
 fs.mkdirSync(CHATS, { recursive: true });
 const AGENT = 'transcriber';
 
@@ -43,7 +48,7 @@ if (!PASS_HASH.startsWith('scrypt$') || SESSION_SECRET.length < 32) {
   process.exit(1);
 }
 // The only files anyone may fetch without a session (the password screen needs them).
-const PUBLIC_FILES = new Set(['/login.css', '/brand/mark.png', '/brand/favicon.png', '/fonts/inter-latin.woff2', '/fonts/inter-latin-ext.woff2', '/fonts/bebas-neue-400-latin.woff2', '/sky/stars-a.svg', '/sky/stars-b.svg']);
+const PUBLIC_FILES = new Set(['/login.css', '/brand/mark.png', '/brand/favicon.png', '/brand/realizegreen-wordmark.png', '/fonts/inter-latin.woff2', '/fonts/inter-latin-ext.woff2', '/fonts/bebas-neue-400-latin.woff2', '/sky/stars-a.svg', '/sky/stars-b.svg']);
 
 const rooms = new RoomServiceClient(LK_HTTP, KEY, SECRET);
 const dispatch = new AgentDispatchClient(LK_HTTP, KEY, SECRET);
@@ -180,6 +185,8 @@ async function listSpaces(_req, res) {
 }
 
 async function createSpace(req, res) {
+  // rooms are made only in the SokkerPRO admin now (07/12/2026); existing spaces still open
+  if (!process.env.REALIZE_ALLOW_SPACES) return json(res, 403, { error: 'disabled' });
   const body = await readBody(req);
   const name = String(body.name || '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim().replace(/\s+/g, ' ').slice(0, 40);
   if (name.length < 2) return json(res, 400, { error: 'invalid_name' });
@@ -194,13 +201,80 @@ async function createSpace(req, res) {
   json(res, 201, space);
 }
 
+// ---- meetings: a room opens only for a code made in the SokkerPRO admin (or an existing space) ----
+// Since 07/12/2026 nobody can start a room from the site: "New meeting" and "Create a space" are gone.
+function loadMeetings() {
+  try {
+    const v = JSON.parse(fs.readFileSync(MEETINGS_FILE, 'utf8'));
+    return v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+  } catch { return {}; }
+}
+function saveMeetings(m) {
+  fs.writeFileSync(MEETINGS_FILE + '.tmp', JSON.stringify(m, null, 2));
+  fs.renameSync(MEETINGS_FILE + '.tmp', MEETINGS_FILE);
+}
+function roomExists(room) {
+  return Object.hasOwn(loadMeetings(), room) || loadSpaces().some((s) => s.slug === room);
+}
+// Same look as the codes the site used to make: abc-defg-hij (no "l", it reads like "i").
+function meetingCode() {
+  const a = 'abcdefghijkmnopqrstuvwxyz';
+  const pick = (n) => Array.from({ length: n }, () => a[crypto.randomInt(a.length)]).join('');
+  return `${pick(3)}-${pick(4)}-${pick(3)}`;
+}
+function adminKeyOk(req) {
+  const m = /^Bearer\s+(\S{20,200})$/.exec(String(req.headers.authorization || ''));
+  if (!m || ADMIN_KEY_SHA256.length !== 64) return false;
+  const got = crypto.createHash('sha256').update(m[1]).digest();
+  const want = Buffer.from(ADMIN_KEY_SHA256, 'hex');
+  return want.length === 32 && crypto.timingSafeEqual(got, want);
+}
+const meetingOut = (code, m, people = 0) => ({ code, link: `${PUBLIC_ORIGIN}${BASE}/${code}`, note: m.note || '', created: m.created, people });
+// /api/admin/meetings: GET lists, POST makes one ({note}), POST /delete removes one ({code}).
+async function admin(req, res, p) {
+  if (!adminKeyOk(req)) return json(res, 401, { error: 'unauthorized' });
+  if (p === '/api/admin/meetings' && req.method === 'GET') {
+    const all = loadMeetings();
+    const codes = Object.keys(all).sort((a, b) => (all[b].created || 0) - (all[a].created || 0)).slice(0, 200);
+    const live = new Map();
+    const active = codes.length ? await rooms.listRooms(codes).catch(() => []) : [];
+    await Promise.all(active.map(async (r) => live.set(r.name, humans(await rooms.listParticipants(r.name).catch(() => [])).length)));
+    return json(res, 200, { meetings: codes.map((c) => meetingOut(c, all[c], live.get(c) || 0)) });
+  }
+  if (p === '/api/admin/meetings' && req.method === 'POST') {
+    const body = await readBody(req);
+    const note = String(body.note || '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim().replace(/\s+/g, ' ').slice(0, 80);
+    const all = loadMeetings();
+    if (Object.keys(all).length >= 5000) return json(res, 429, { error: 'too_many_meetings' });
+    let code = meetingCode();
+    for (let i = 0; i < 20 && (Object.hasOwn(all, code) || RESERVED_SLUGS.has(code) || loadSpaces().some((s) => s.slug === code)); i++) code = meetingCode();
+    if (Object.hasOwn(all, code)) return json(res, 500, { error: 'no_code' });
+    all[code] = { created: Date.now(), note };
+    saveMeetings(all);
+    console.log(`[admin] meeting ${code} made${note ? ` (${note})` : ''} from ${clientIp(req)}`);
+    return json(res, 201, meetingOut(code, all[code]));
+  }
+  if (p === '/api/admin/meetings/delete' && req.method === 'POST') {
+    const body = await readBody(req);
+    const code = String(body.code || '').toLowerCase().trim();
+    const all = loadMeetings();
+    if (!Object.hasOwn(all, code)) return json(res, 404, { error: 'not_found' });
+    delete all[code];
+    saveMeetings(all);
+    console.log(`[admin] meeting ${code} removed from ${clientIp(req)}`);
+    return json(res, 200, { ok: true, code });
+  }
+  return json(res, 404, { error: 'not_found' });
+}
+
 // Who is in a room right now (shown on the pre-join screen).
 async function roomInfo(_req, res, url) {
   const room = String(url.searchParams.get('room') || '').toLowerCase();
   if (!ROOM_RE.test(room)) return json(res, 400, { error: 'invalid_room' });
+  if (!roomExists(room)) return json(res, 200, { room, exists: false, space: null, people: [] });
   const parts = humans(await rooms.listParticipants(room).catch(() => []));
   const space = loadSpaces().find((s) => s.slug === room) || null;
-  json(res, 200, { room, space: space && { name: space.name }, people: parts.map((p) => p.name || p.identity) });
+  json(res, 200, { room, exists: true, space: space && { name: space.name }, people: parts.map((p) => p.name || p.identity) });
 }
 
 // ---- chat: the server stores each message and relays it to the room ----
@@ -236,6 +310,7 @@ async function join(req, res) {
   const room = String(body.room || '').toLowerCase().trim();
   const name = String(body.name || '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim().replace(/\s+/g, ' ').slice(0, 40);
   if (!ROOM_RE.test(room)) return json(res, 400, { error: 'invalid_room' });
+  if (!roomExists(room)) return json(res, 404, { error: 'unknown_room' });
   if (!name) return json(res, 400, { error: 'invalid_name' });
   const identity = `u-${crypto.randomBytes(5).toString('hex')}`;
   const at = new AccessToken(KEY, SECRET, { identity, name, ttl: '8h' });
@@ -469,6 +544,9 @@ const server = http.createServer(async (req, res) => {
     }
     if (p === '/logout' && req.method === 'POST') return logout(req, res);
     if (PUBLIC_FILES.has(p) && (req.method === 'GET' || req.method === 'HEAD')) return serveStatic(req, res, p, { publicFile: true });
+
+    // --- the SokkerPRO admin, with its own key (nginx also lets only the monstrão reach it) ---
+    if (p.startsWith('/api/admin/')) return await admin(req, res, p);
 
     // --- everything else needs the session ---
     if (!authed) {

@@ -4,11 +4,11 @@ import { icon } from './icons';
 export function topbar(): string {
   return `
   <header class="topbar">
-    <a class="brand" href="${BASE}" aria-label="realize home"><i class="mark" aria-hidden="true"></i><b>realize</b><span>meetings and chat</span></a>
+    <a class="brand" href="${BASE}" aria-label="realize home"><i class="mark" aria-hidden="true"></i><span class="name"><b>realize</b><small class="powered">powered by <img src="${BASE}brand/realizegreen-wordmark.png" alt="RealizeGreen" width="107" height="10"></small></span></a>
     <div class="top-right">
       <time data-clock></time>
-      <a class="btn btn-text toplink" href="${BASE}glossary" data-nav="/glossary">${icon('book', 18)}Glossary</a>
-      <form method="post" action="${BASE}logout"><button class="btn btn-text signout" type="submit">${icon('logout', 18)}Sign out</button></form>
+      <a class="btn btn-text toplink" href="${BASE}glossary" data-nav="/glossary" aria-label="Glossary" title="Glossary">${icon('book', 18)}<span class="lbl">Glossary</span></a>
+      <form method="post" action="${BASE}logout"><button class="btn btn-text signout" type="submit" aria-label="Sign out" title="Sign out">${icon('logout', 18)}<span class="lbl">Sign out</span></button></form>
     </div>
   </header>`;
 }

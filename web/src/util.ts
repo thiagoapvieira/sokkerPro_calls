@@ -65,12 +65,6 @@ export const BASE = import.meta.env.BASE_URL;
 /** A link to a room, to copy and share. */
 export const roomLink = (code: string) => `${location.origin}${BASE}${code}`;
 
-export function newMeetingCode(): string {
-  const a = 'abcdefghijkmnopqrstuvwxyz';
-  const pick = (n: number) => Array.from({ length: n }, () => a[Math.floor(Math.random() * a.length)]).join('');
-  return `${pick(3)}-${pick(4)}-${pick(3)}`;
-}
-
 /** Accepts a bare code, a code with spaces, or a full link to a room. */
 export function parseRoomInput(raw: string): string | null {
   let v = raw.trim().toLowerCase();

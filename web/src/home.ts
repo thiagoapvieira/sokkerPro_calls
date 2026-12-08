@@ -3,7 +3,7 @@ import { peopleLine, startClock, topbar } from './chrome';
 import { icon } from './icons';
 import { go } from './main';
 import { mountShowcase } from './showcase';
-import { BASE, coverHue, coverLetter, esc, h, newMeetingCode, parseRoomInput, setLastCover } from './util';
+import { BASE, coverHue, coverLetter, esc, h, parseRoomInput, setLastCover } from './util';
 
 /** The spaces list is off the home page for now (owner's call, 05/12/2026): the plate shows the feature
  *  showcase instead. Space pages still open from their links. Set to true to bring the list back. */
@@ -16,15 +16,15 @@ export function renderHome(app: HTMLElement): () => void {
   const page = h(`<div class="night live-sky"><div class="twinkle" aria-hidden="true">${twinkle}</div>${topbar()}
   <main class="home">
     <section class="hero">
-      <h1>Video calls and chat for your team and your community</h1>
+      <p class="kicker">${icon('lock', 14)}<span>RealizeGreen · Internal</span></p>
+      <h1>Where the RealizeGreen team meets</h1>
       <p class="lede">${SHOW_SPACES
-        ? 'Start a meeting from a link, or drop into a space your group keeps coming back to. Turn on live captions when you need them.'
-        : 'Start a meeting from a link or join one with a code. Turn on live captions when you need them, and read them in your own language.'}</p>
+        ? 'Our internal platform for calls and chat. Start a meeting from a link, or drop into a space your group keeps coming back to. Turn on live captions when you need them.'
+        : 'Our internal platform for calls and chat. Join a meeting with the link or code you were sent, and turn on live captions in your own language when you need them.'}</p>
       <div class="actions">
-        <button class="btn btn-white" data-new>${icon('cam', 22)}New meeting</button>
         <div class="join-wrap">
           <form class="join" novalidate>
-            <label class="field">${icon('keyboard')}<span class="sr-only">Meeting code or link</span><input name="code" placeholder="Enter a code or link" autocomplete="off" spellcheck="false" aria-describedby="join-err" /></label>
+            <label class="field">${icon('keyboard')}<span class="sr-only">Meeting code or link</span><input name="code" placeholder="Enter the code or link you got" autocomplete="off" spellcheck="false" aria-describedby="join-err" /></label>
             <button class="btn" type="submit" disabled>Join</button>
           </form>
           <p class="error" id="join-err" data-join-error role="alert" hidden></p>
@@ -48,19 +48,23 @@ export function renderHome(app: HTMLElement): () => void {
     codeInput.closest('.field')!.classList.remove('invalid');
     codeInput.removeAttribute('aria-invalid');
   });
-  joinForm.addEventListener('submit', (e) => {
+  const showJoinErr = (text: string) => {
+    joinErr.textContent = text;
+    joinErr.hidden = false;
+    codeInput.closest('.field')!.classList.add('invalid');
+    codeInput.setAttribute('aria-invalid', 'true');
+  };
+  // meetings are made in the SokkerPRO admin only: check the code exists before leaving the page
+  joinForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     const code = parseRoomInput(codeInput.value);
-    if (!code) {
-      joinErr.textContent = "That code doesn't look right. Codes look like abc‑defg‑hij.";
-      joinErr.hidden = false;
-      codeInput.closest('.field')!.classList.add('invalid');
-      codeInput.setAttribute('aria-invalid', 'true');
-      return;
-    }
+    if (!code) return showJoinErr("That code doesn't look right. Codes look like abc‑defg‑hij.");
+    joinBtn.disabled = true;
+    const exists = await api.room(code).then((r) => r.exists !== false, () => true);
+    joinBtn.disabled = false;
+    if (!exists) return showJoinErr("There's no meeting with that code. Check it, or ask for a new link.");
     go(`/${code}`);
   });
-  page.querySelector('[data-new]')!.addEventListener('click', () => go(`/${newMeetingCode()}`));
 
   const plate = page.querySelector<HTMLElement>('.plate')!;
   const stopPlate = SHOW_SPACES ? mountSpaces(plate) : mountShowcase(plate);

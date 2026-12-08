@@ -1,5 +1,5 @@
 export interface JoinResult { token: string; identity: string; room: string }
-export interface RoomInfo { room: string; space: { name: string } | null; people: string[] }
+export interface RoomInfo { room: string; exists?: boolean; space: { name: string } | null; people: string[] }
 export interface Space { slug: string; name: string; people: string[] }
 export interface ChatMsg { id: string; t: number; pid: string; name: string; text: string }
 /** A transcript line; a translated one also keeps the spoken words it translates (orig). */

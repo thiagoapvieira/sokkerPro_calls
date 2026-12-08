@@ -31,8 +31,8 @@ function langLabel(code: string): string {
   return n.charAt(0).toLocaleUpperCase(code) + n.slice(1);
 }
 
-/** Maya speaks Spanish; her words land in Russian, then Croatian, then English (owner's pick, 05/12/2026). */
-const READING = ['ru', 'hr', 'en'];
+/** Maya speaks Spanish; her words land in Croatian, then Russian, then English (owner's pick 05/12/2026; Croatian first since 07/12). */
+const READING = ['hr', 'ru', 'en'];
 
 // ---------- 1. captions: Maya's words come in as she speaks, then land in the reader's language ----------
 function captionsScene(): Scene {

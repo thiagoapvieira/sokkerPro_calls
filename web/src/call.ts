@@ -7,6 +7,7 @@ import { contextCards, wordAt } from './ctxcard';
 import { icon } from './icons';
 import { go } from './main';
 import type { Media } from './prejoin';
+import { flagImg } from './flags';
 import { BASE, CAPTION_LANGS, clock, esc, h, initials, langName, langNative, roomLink, speakerColors, store, toast } from './util';
 
 interface CallOpts { code: string; name: string; token: string; identity: string; title: string; media: Media; excludeVoice: boolean; captions: boolean }
@@ -688,7 +689,7 @@ export function startCall(app: HTMLElement, o: CallOpts): () => void {
       <hr class="mob" />
       <button role="menuitem" data-m="ctx">${icon('ctx')}Context cards<span class="state ${state.ctxOn ? 'on' : ''}">${state.ctxOn ? 'On' : 'Off'}</span></button>
       <button role="menuitem" data-m="glossary">${icon('book')}Edit glossary</button>
-      <button role="menuitem" data-m="translate">${icon('language')}Translate captions<span class="state ${state.translate ? 'on' : ''}">${state.translate ? esc(langName(state.trLang)) : 'Off'}</span></button>
+      <div class="mrow" role="none"><button role="menuitem" data-m="translate">${icon('language')}Translate captions</button><button role="menuitem" class="pick${state.translate ? ' on' : ''}" data-m="trlang" aria-haspopup="menu" aria-label="${state.translate ? `Translating into ${esc(langName(state.trLang))}. Change the language` : 'Translation is off. Choose a language'}">${state.translate ? esc(langName(state.trLang)) : 'Off'}${icon('chevron', 14)}</button></div>
       <button role="menuitem" data-m="exclude">${icon('excluded')}Keep my voice out of captions<span class="state ${state.exclude ? 'on' : ''}">${state.exclude ? 'On' : 'Off'}</span></button>
       <button role="menuitem" data-m="download">${icon('download')}Download transcript</button>
       <button role="menuitem" data-m="copy">${icon('link')}Copy meeting link</button>
@@ -703,6 +704,7 @@ export function startCall(app: HTMLElement, o: CallOpts): () => void {
     (menu.querySelector('button') as HTMLButtonElement).focus();
     menu.addEventListener('click', async (e) => {
       const m = (e.target as HTMLElement).closest<HTMLElement>('[data-m]')?.dataset.m;
+      if (m === 'trlang') { showLangMenu(anchor); return; }
       closeMenu();
       if (m === 'exclude') await setExclude(!state.exclude);
       else if (m === 'download') await download();
@@ -715,6 +717,57 @@ export function startCall(app: HTMLElement, o: CallOpts): () => void {
       else if (m === 'hand') await toggleHand();
       else if ((m === 'people' || m === 'chat' || m === 'transcript' || m === 'info') && state.panel !== m) openPanel(m);
     });
+  }
+
+  /** The language list behind the green language in the menu: pick what captions are translated into, or turn
+   *  translation off. It takes the menu's place; Back returns to the menu. */
+  function showLangMenu(anchor: HTMLElement) {
+    if (!menu) return;
+    const cur = state.translate ? state.trLang : '';
+    const item = (c: string) => {
+      const native = langNative(c);
+      const key = `${langName(c)} ${native} ${c}`.toLowerCase();
+      return `<button role="menuitemradio" aria-checked="${c === cur}" data-lang="${c}" data-k="${esc(key)}">${flagImg(c, 'lm-flag') || '<i class="lm-flag"></i>'}<span class="lm-name">${esc(langName(c))}${native ? `<small lang="${c}">${esc(native)}</small>` : ''}</span>${c === cur ? icon('check', 16) : ''}</button>`;
+    };
+    const langs = [...CAPTION_LANGS].sort((a, b) => langName(a).localeCompare(langName(b), 'en'));
+    const lm = h(`<div class="menu lang-menu" role="menu" aria-label="Translate captions into">
+      <div class="lm-head"><button type="button" class="lm-back" data-back aria-label="Back to more options">${icon('back', 18)}</button><b>Translate captions into</b></div>
+      <label class="lm-search">${icon('search', 16)}<input type="search" data-search placeholder="Search languages" aria-label="Search languages" autocomplete="off" spellcheck="false" enterkeyhint="go" /></label>
+      <button role="menuitemradio" class="lm-off" aria-checked="${!cur}" data-lang="">${icon('transcript', 18)}<span class="lm-name">Off<small>Captions as spoken</small></span>${!cur ? icon('check', 16) : ''}</button>
+      <hr />
+      <div class="lm-list" role="group" aria-label="Languages">${langs.map(item).join('')}<p class="lm-empty" data-empty hidden>No language matches that.</p></div>
+    </div>`);
+    lm.style.left = menu.style.left;
+    menu.replaceWith(lm);
+    menu = lm;
+    const list = lm.querySelector<HTMLElement>('.lm-list')!;
+    const search = lm.querySelector<HTMLInputElement>('[data-search]')!;
+    const empty = lm.querySelector<HTMLElement>('[data-empty]')!;
+    const visible = () => [...list.querySelectorAll<HTMLElement>('[data-lang]:not([hidden])')];
+    search.addEventListener('input', () => {
+      const v = search.value.trim().toLowerCase();
+      list.querySelectorAll<HTMLElement>('[data-lang]').forEach((b) => { b.hidden = !!v && !b.dataset.k!.includes(v); });
+      empty.hidden = visible().length > 0;
+      list.scrollTop = 0;
+    });
+    search.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); visible()[0]?.click(); }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); visible()[0]?.focus(); }
+    });
+    lm.addEventListener('click', (e) => {
+      const t = e.target as HTMLElement;
+      if (t.closest('[data-back]')) { closeMenu(); openMenu(anchor); return; }
+      const b = t.closest<HTMLElement>('[data-lang]');
+      if (!b) return;
+      const l = b.dataset.lang!;
+      closeMenu();
+      if (!l) { if (state.translate) void setTranslate(false); }
+      else if (!state.translate || l !== state.trLang) void setTranslate(true, l);
+    });
+    const checked = list.querySelector<HTMLElement>('[aria-checked="true"]');
+    if (checked) list.scrollTop = Math.max(0, checked.offsetTop - list.clientHeight / 2 + checked.offsetHeight / 2);
+    // a mouse gets the search box; on a phone that would pop the keyboard over the list
+    (matchMedia('(pointer: fine)').matches ? search : (checked || lm.querySelector<HTMLElement>('[data-lang]'))!).focus({ preventScroll: true });
   }
 
   async function openSettings(focus?: 'lang') {
@@ -876,7 +929,7 @@ export function startCall(app: HTMLElement, o: CallOpts): () => void {
     document.body.className = '';
     document.title = 'realize — meetings and chat';
     app.replaceChildren(h(`<div class="left-screen">
-      <header class="topbar"><a class="brand" href="${BASE}"><i class="mark" aria-hidden="true"></i><b>realize</b><span>meetings and chat</span></a></header>
+      <header class="topbar"><a class="brand" href="${BASE}"><i class="mark" aria-hidden="true"></i><span class="name"><b>realize</b><small class="powered">powered by <img src="${BASE}brand/realizegreen-wordmark.png" alt="RealizeGreen" width="107" height="10"></small></span></a></header>
       <main>
         <h1>${esc(title)}</h1>
         <div class="row">

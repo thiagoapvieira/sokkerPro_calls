@@ -150,3 +150,16 @@ cd /root/pro/calls/test && node context-unit.mjs && node context-ai-unit.mjs && 
 - The media ports 7881/tcp and 7882/udp must be reachable from the internet.
 - No TURN server yet, so very strict networks may fail.
 - No user accounts.
+
+## Meeting codes (since 07/12/2026)
+
+The site no longer starts rooms: "New meeting" and "Create a space" are gone, and `/api/join` answers
+`404 unknown_room` for any code that is not in `data/meetings.json` (existing spaces in `data/spaces.json` still open).
+Codes are made in the SokkerPRO admin (bot1 on the monstrão, sidebar › Realize, `RealizeController.php`):
+
+- `GET /realizemeeting/api/admin/meetings` lists, `POST .../meetings` `{note}` makes one, `POST .../meetings/delete` `{code}` removes one.
+- Auth: `Authorization: Bearer <key>`. Only `REALIZE_ADMIN_KEY_SHA256` is in our `.env`; the key itself is `REALIZE_ADMIN_KEY` in bot1's `.env`.
+- nginx (`snippets/realizemeeting.conf`) lets only 116.202.164.182 and 127.0.0.1 reach `/realizemeeting/api/admin/`. bot1 calls the origin
+  directly (`REALIZE_ORIGIN_IP`, curl resolve), not through Cloudflare.
+- Tests that use a random room (`e2e.mjs`, `translate.mjs`, …) need that room in `data/meetings.json` first, e.g.
+  `{"e2e-abcd-test": {"created": 0, "note": "test"}}`, removed afterwards. `REALIZE_ALLOW_SPACES=1` brings space creation back.

@@ -1,10 +1,26 @@
 import './styles.css';
 import { renderGlossary } from './glossary';
 import { renderHome } from './home';
+import { api } from './api';
+import { startClock, topbar } from './chrome';
 import { renderPrejoin } from './prejoin';
-import { BASE, parseRoomInput } from './util';
+import { BASE, esc, h, parseRoomInput } from './util';
 
 let cleanup: (() => void) | null = null;
+let routeSeq = 0;
+
+/** A code nobody made in the SokkerPRO admin (or one that was removed): no room opens for it. */
+function renderMissing(app: HTMLElement, code: string): () => void {
+  document.title = 'Meeting not found · realize';
+  const page = h(`<div class="night left-screen">${topbar()}<main>
+    <h1>This meeting doesn't exist</h1>
+    <p>There's no meeting with the code <b>${esc(code)}</b>, or it was removed. Ask whoever invited you for a new link.</p>
+    <div class="row"><button class="btn btn-primary" data-home>Return to home</button></div>
+  </main></div>`);
+  app.append(page);
+  page.querySelector('[data-home]')!.addEventListener('click', () => go('/', true));
+  return startClock(page);
+}
 
 /** path is app-relative: "/" for home, "/<code>" for a room. */
 export function go(path: string, replace = false): void {
@@ -18,6 +34,7 @@ export function go(path: string, replace = false): void {
 }
 
 function route(): void {
+  routeSeq++;
   cleanup?.();
   cleanup = null;
   const app = document.getElementById('app')!;
@@ -31,7 +48,12 @@ function route(): void {
     if (location.pathname !== BASE) history.replaceState(null, '', BASE);
     cleanup = renderHome(app);
   } else {
-    cleanup = renderPrejoin(app, code);
+    // ask first, so an unknown code never turns the camera on; a network error falls through to the pre-join screen
+    const seq = ++routeSeq;
+    void api.room(code).then((r) => r.exists !== false, () => true).then((ok) => {
+      if (seq !== routeSeq) return;
+      cleanup = ok ? renderPrejoin(app, code) : renderMissing(app, code);
+    });
   }
 }
 

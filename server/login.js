@@ -34,7 +34,7 @@ export function loginPage(o) {
 <link rel="stylesheet" href="${base}login.css">
 </head>
 <body>
-<header class="topbar"><span class="brand"><i class="mark" aria-hidden="true"></i><b>realize</b><span>meetings and chat</span></span></header>
+<header class="topbar"><span class="brand"><i class="mark" aria-hidden="true"></i><span class="name"><b>realize</b><small class="powered">powered by <img src="${base}brand/realizegreen-wordmark.png" alt="RealizeGreen" width="107" height="10"></small></span></span></header>
 <main>
   <form class="gate" method="post" action="${base}login" autocomplete="on">
     <h1>Enter the password</h1>

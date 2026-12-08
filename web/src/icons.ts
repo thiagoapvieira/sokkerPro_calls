@@ -2,7 +2,7 @@ import {
   AudioLines, Captions, CaptionsOff, Check, Copy, Download, EllipsisVertical, Hand, Info, Link, LogIn, LogOut,
   MessageSquare, Mic, MicOff, MonitorUp, MonitorOff, PhoneOff, Plus, RefreshCw, ScrollText, Send, Settings,
   ShieldOff, Users, Video, VideoOff, Volume2, X, Keyboard, Hash, Languages, ArrowDown, Pause, Play, MousePointer2,
-  Lightbulb, LightbulbOff, BookOpen, Pencil, Trash2, ExternalLink, ChevronDown,
+  Lightbulb, LightbulbOff, BookOpen, Pencil, Trash2, ExternalLink, ChevronDown, Lock, ArrowLeft, Search,
 } from 'lucide';
 
 type IconNode = [string, Record<string, string | number>][];
@@ -14,7 +14,7 @@ const ICONS: Record<string, IconNode> = {
   download: Download, copy: Copy, plus: Plus, x: X, check: Check, link: Link, speaker: Volume2,
   excluded: ShieldOff, audio: AudioLines, join: LogIn, logout: LogOut, refresh: RefreshCw, keyboard: Keyboard, hash: Hash,
   language: Languages, down: ArrowDown, pause: Pause, play: Play, pointer: MousePointer2,
-  ctx: Lightbulb, ctxOff: LightbulbOff, book: BookOpen, edit: Pencil, trash: Trash2, external: ExternalLink, chevron: ChevronDown,
+  ctx: Lightbulb, ctxOff: LightbulbOff, book: BookOpen, edit: Pencil, trash: Trash2, external: ExternalLink, chevron: ChevronDown, lock: Lock, back: ArrowLeft, search: Search,
 } as unknown as Record<string, IconNode>;
 
 export type IconName = keyof typeof ICONS;

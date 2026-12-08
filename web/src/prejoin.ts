@@ -246,9 +246,11 @@ export function renderPrejoin(app: HTMLElement, code: string): () => void {
       ccCleanup();
       app.replaceChildren();
       callCleanup = startCall(app, { code, name, token: j.token, identity: j.identity, title: spaceName || code, media, excludeVoice: exclude.checked, captions: store.captionsOn });
-    } catch {
+    } catch (e) {
       btn.disabled = false; btn.textContent = 'Join now';
-      err.textContent = "Couldn't join the call. Check your connection and try again.";
+      err.textContent = (e as Error).message === 'unknown_room'
+        ? "This meeting was removed. Ask whoever invited you for a new link."
+        : "Couldn't join the call. Check your connection and try again.";
       err.hidden = false;
     }
   });
